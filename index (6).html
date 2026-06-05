@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IB Trader — Dashboard Institucional</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #07070e;
+    --bg2: #0d0d18;
+    --card: #10101e;
+    --card2: #14142a;
+    --border: #1e1e38;
+    --border2: #2a2a4a;
+    --gold: #d4a017;
+    --gold2: #f0c040;
+    --gold-dim: rgba(212,160,23,0.12);
+    --gold-glow: rgba(212,160,23,0.25);
+    --green: #22c55e;
+    --green-dim: rgba(34,197,94,0.12);
+    --red: #ef4444;
+    --red-dim: rgba(239,68,68,0.12);
+    --blue: #3b82f6;
+    --text: #e8e8f0;
+    --text2: #9090b0;
+    --text3: #5a5a80;
+    --radius: 12px;
+    --radius2: 8px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    --transition: 0.2s ease;
+    --sidebar: 240px;
+    --header: 58px;
+    --nav-h: 64px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ========= SCROLLBAR ========= */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--gold); }
+
+  /* ========= HEADER ========= */
+  #header {
+    position: fixed; top: 0; left: 0; right: 0; height: var(--header);
+    background: rgba(7,7,14,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; z-index: 100;
+  }
+
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--gold);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; color: #07070e;
+    letter-spacing: -0.5px;
+    box-shadow: 0 0 12px var(--gold-glow);
+  }
+  .header-title { font-size: 15px; font-weight: 600; color: var(--text); }
+  .header-subtitle { font-size: 11px; color: var(--text3); font-weight: 400; }
+
+  .header-right { display: flex; align-items: center; gap: 10px; }
+
+  .sync-badge {
+    display: flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 500;
+    border: 1px solid transparent;
+    transition: var(--transition);
+    cursor: default;
+  }
+  .sync-badge.synced { background: var(--green-dim); border-color: rgba(34,197,94,0.3); color: var(--green); }
+  .sync-badge.syncing { background: rgba(251,191,36,0.12); border-color: rgba(251,191,36,0.3); color: #fbbf24; }
+  .sync-badge.offline { background: var(--red-dim); border-color: rgba(239,68,68,0.3); color: var(--red); }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .sync-badge.synced .sync-dot { animation: pulse-green 2s infinite; }
+  @keyframes pulse-green { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .user-chip {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 10px 4px 6px;
+    border-radius: 20px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: 12px; font-weight: 500;
+  }
+  .user-chip:hover { border-color: var(--gold); background: var(--card2); }
+  .user-chip img { width: 22px; height: 22px; border-radius: 50%; }
+  .user-chip .avatar-placeholder {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--gold-dim); border: 1px solid var(--gold);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--gold);
+  }
+
+  .btn-signin {
+    padding: 6px 14px; border-radius: 8px;
+    background: var(--gold); color: #07070e;
+    font-size: 12px; font-weight: 600;
+    border: none; cursor: pointer;
+    transition: var(--transition);
+    font-family: inherit;
+    box-shadow: 0 0 10px var(--gold-glow);
+  }
+  .btn-signin:hover { background: var(--gold2); transform: translateY(-1px); }
+
+  /* ========= LAYOUT ========= */
+  #sidebar {
+    position: fixed; top: var(--header); left: 0; bottom: 0;
+    width: var(--sidebar);
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    display: flex; flex-direction: column;
+    z-index: 90;
+    transition: transform 0.3s ease;
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 20px;
+    cursor: pointer;
+    font-size: 13px; font-weight: 500;
+    color: var(--text2);
+    transition: var(--transition);
+    border-left: 3px solid transparent;
+    position: relative;
+  }
+  .nav-item:hover { color: var(--text); background: var(--gold-dim); }
+  .nav-item.active { color: var(--gold); background: var(--gold-dim); border-left-color: var(--gold); }
+  .nav-item .nav-icon { font-size: 16px; min-width: 20px; text-align: center; }
+  .nav-item .nav-label { white-space: nowrap; }
+
+  .nav-section-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text3);
+    padding: 16px 20px 6px;
+  }
+
+  #main {
+    margin-left: var(--sidebar);
+    padding-top: var(--header);
+    min-height: 100vh;
+  }
+
+  .section-page {
+    display: none;
+    padding: 28px 28px;
+    max-width: 1100px;
+    animation: fadeIn 0.2s ease;
+  }
+  .section-page.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+  /* ========= MOBILE NAV ========= */
+  #mobile-nav {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: var(--nav-h);
+    background: rgba(13,13,24,0.97);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    z-index: 100;
+    align-items: stretch;
+  }
+  .mob-nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 3px; cursor: pointer;
+    color: var(--text3); font-size: 10px; font-weight: 500;
+    transition: var(--transition);
+    padding: 0 4px;
+  }
+  .mob-nav-item .mob-icon { font-size: 18px; }
+  .mob-nav-item.active { color: var(--gold); }
+  .mob-nav-item:hover { color: var(--text2); }
+
+  /* ========= CARDS & COMPONENTS ========= */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    transition: var(--transition);
+  }
+  .card:hover { border-color: var(--border2); }
+  .card-gold { border-color: rgba(212,160,23,0.3); background: linear-gradient(135deg, var(--card) 0%, rgba(212,160,23,0.04) 100%); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  .section-title {
+    font-size: 22px; font-weight: 700;
+    margin-bottom: 8px; color: var(--text);
+    letter-spacing: -0.3px;
+  }
+  .section-desc { font-size: 13px; color: var(--text3); margin-bottom: 24px; }
+
+  .card-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; }
+  .card-value { font-size: 28px; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--text); }
+  .card-value.gold { color: var(--gold); }
+  .card-value.green { color: var(--green); }
+  .card-value.red { color: var(--red); }
+  .card-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+  /* ========= INPUTS ========= */
+  .input-group { margin-bottom: 16px; }
+  .input-label { font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; display: block; }
+  input[type=text], input[type=number], input[type=time], input[type=date], input[type=email],
+  select, textarea {
+    width: 100%; padding: 10px 14px;
+    background: var(--bg2); color: var(--text);
+    border: 1px solid var(--border2); border-radius: var(--radius2);
+    font-family: inherit; font-size: 13px;
+    transition: var(--transition);
+    outline: none;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px var(--gold-dim);
+  }
+  textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+  select option { background: var(--card2); }
+
+  .btn {
+    padding: 10px 20px; border-radius: var(--radius2);
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; transition: var(--transition);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary { background: var(--gold); color: #07070e; }
+  .btn-primary:hover { background: var(--gold2); transform: translateY(-1px); box-shadow: 0 4px 16px var(--gold-glow); }
+  .btn-secondary { background: var(--card2); color: var(--text); border: 1px solid var(--border2); }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+  .btn-danger { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+  .btn-danger:hover { background: rgba(239,68,68,0.2); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-block { width: 100%; justify-content: center; }
+
+  /* ========= TOGGLE ========= */
+  .toggle-wrap { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .toggle-wrap:last-child { border-bottom: none; }
+  .toggle-info .toggle-name { font-size: 13px; font-weight: 500; }
+  .toggle-info .toggle-desc { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .toggle {
+    position: relative; width: 40px; height: 22px;
+    background: var(--border2); border-radius: 11px;
+    cursor: pointer; transition: var(--transition);
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--gold); }
+  .toggle::after {
+    content: ''; position: absolute;
+    top: 3px; left: 3px;
+    width: 16px; height: 16px;
+    background: white; border-radius: 50%;
+    transition: var(--transition);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+  .toggle.on::after { transform: translateX(18px); }
+
+  /* ========= BADGE ========= */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+  }
+  .badge-green { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .badge-red { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+  .badge-gold { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(212,160,23,0.3); }
+  .badge-gray { background: rgba(255,255,255,0.05); color: var(--text3); border: 1px solid var(--border); }
+
+  /* ========= BANNER ========= */
+  .banner {
+    padding: 12px 18px; border-radius: var(--radius2);
+    font-size: 13px; font-weight: 500;
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 16px;
+  }
+  .banner-gold { background: var(--gold-dim); border: 1px solid rgba(212,160,23,0.3); color: var(--gold); }
+  .banner-green { background: var(--green-dim); border: 1px solid rgba(34,197,94,0.3); color: var(--green); }
+  .banner-red { background: var(--red-dim); border: 1px solid rgba(239,68,68,0.3); color: var(--red); }
+  .banner-offline { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); color: var(--red); display: none; }
+
+  /* ========= DASHBOARD CLOCK ========= */
+  .clock-card {
+    background: linear-gradient(135deg, #10101e 0%, #14142a 50%, rgba(212,160,23,0.06) 100%);
+    border: 1px solid rgba(212,160,23,0.25);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .clock-card::before {
+    content: '';
+    position: absolute; top: -40px; right: -40px;
+    width: 160px; height: 160px;
+    background: radial-gradient(circle, rgba(212,160,23,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .clock-main {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 44px; font-weight: 600;
+    color: var(--gold); letter-spacing: -1px;
+    line-height: 1;
+  }
+  .clock-label { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); margin-bottom: 8px; }
+  .clock-secondary {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px; font-weight: 500;
+    color: var(--text2); margin-top: 12px; letter-spacing: -0.5px;
+  }
+  .clock-sep { width: 40px; height: 1px; background: var(--border2); margin: 12px auto; }
+
+  .session-pills { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+  .session-pill {
+    padding: 5px 14px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+    transition: var(--transition);
+  }
+  .session-pill.active { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .session-pill.inactive { background: rgba(255,255,255,0.04); color: var(--text3); border: 1px solid var(--border); }
+
+  /* ========= CHECKLIST ========= */
+  .check-item {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+    cursor: pointer; transition: var(--transition);
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-item:hover { padding-left: 4px; }
+  .check-box {
+    width: 22px; height: 22px; min-width: 22px;
+    border-radius: 6px; border: 2px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    transition: var(--transition); margin-top: 1px;
+    font-size: 13px;
+  }
+  .check-item.checked .check-box { background: var(--green); border-color: var(--green); }
+  .check-item.checked .check-text { color: var(--text3); text-decoration: line-through; }
+  .check-text { font-size: 13px; font-weight: 500; line-height: 1.4; }
+
+  .ready-btn {
+    margin-top: 20px; padding: 14px;
+    border-radius: var(--radius); font-size: 15px; font-weight: 700;
+    text-align: center; transition: var(--transition);
+    border: 2px solid;
+  }
+  .ready-btn.ready { background: var(--green-dim); border-color: var(--green); color: var(--green); }
+  .ready-btn.not-ready { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+
+  /* ========= CALCULATOR ========= */
+  .calc-result {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; margin-top: 16px;
+  }
+  .calc-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .calc-row:last-child { border-bottom: none; }
+  .calc-row .label { color: var(--text2); }
+  .calc-row .value { font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+  .calc-rr { font-size: 32px; font-weight: 700; font-family: 'JetBrains Mono', monospace; text-align: center; padding: 16px 0 8px; }
+
+  /* ========= JOURNAL TABLE ========= */
+  .journal-table-wrap { overflow-x: auto; margin-top: 20px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th {
+    background: var(--bg2); padding: 10px 14px; text-align: left;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text3); border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  td {
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    color: var(--text2); font-size: 12px; white-space: nowrap;
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); color: var(--text); }
+  .td-del { cursor: pointer; color: var(--text3); font-size: 14px; transition: var(--transition); }
+  .td-del:hover { color: var(--red); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-item { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius2); padding: 14px; text-align: center; }
+  .stat-item .stat-v { font-size: 22px; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+  .stat-item .stat-l { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 3px; }
+
+  /* ========= REF CARDS ========= */
+  .ref-card { height: 100%; }
+  .ref-title { font-size: 14px; font-weight: 700; margin-bottom: 14px; color: var(--gold); }
+  .ref-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 0; border-bottom: 1px solid var(--border);
+    font-size: 12px; color: var(--text2); line-height: 1.5;
+  }
+  .ref-item:last-child { border-bottom: none; }
+  .ref-dot { width: 6px; height: 6px; min-width: 6px; border-radius: 50%; background: var(--gold); margin-top: 6px; }
+
+  /* ========= TRACKER ========= */
+  .tracker-inputs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 20px; }
+  .tracker-day-input { text-align: center; }
+  .tracker-day-label { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text3); margin-bottom: 6px; }
+  .tracker-day-input input { text-align: center; padding: 8px 4px; font-size: 13px; }
+  .chart-wrap { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+
+  /* ========= SETTINGS ========= */
+  .settings-section { margin-bottom: 28px; }
+  .settings-section-title {
+    font-size: 13px; font-weight: 700; color: var(--gold);
+    text-transform: uppercase; letter-spacing: 0.1em;
+    margin-bottom: 16px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .settings-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .firebase-status {
+    padding: 10px 14px; border-radius: var(--radius2);
+    font-size: 12px; font-weight: 500; margin-top: 10px;
+  }
+  .firebase-status.ok { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+  .firebase-status.err { background: var(--red-dim); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+  .firebase-status.idle { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(212,160,23,0.3); }
+
+  .checklist-item-edit {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+  }
+  .checklist-item-edit input { flex: 1; }
+  .checklist-item-edit .drag-handle { cursor: grab; color: var(--text3); font-size: 14px; padding: 0 4px; }
+
+  /* ========= RESPONSIVE ========= */
+  @media (max-width: 768px) {
+    #sidebar { transform: translateX(-100%); }
+    #main { margin-left: 0; padding-bottom: var(--nav-h); }
+    #mobile-nav { display: flex; }
+    .section-page { padding: 18px 16px; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .tracker-inputs { grid-template-columns: 1fr 1fr; }
+    .settings-grid-2 { grid-template-columns: 1fr; }
+    .clock-main { font-size: 36px; }
+    .header-title { display: none; }
+    .header-subtitle { display: none; }
+  }
+
+  /* ========= MODAL ========= */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    z-index: 200; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px;
+    max-width: 520px; width: 100%;
+    animation: fadeIn 0.2s ease;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .modal-desc { font-size: 13px; color: var(--text3); margin-bottom: 22px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+  /* ========= MISC ========= */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+  .mb8 { margin-bottom: 8px; }
+  .mb16 { margin-bottom: 16px; }
+  .mb24 { margin-bottom: 24px; }
+  .mt8 { margin-top: 8px; }
+  .mt16 { margin-top: 16px; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+  .flex-gap { display: flex; align-items: center; gap: 10px; }
+  .text-gold { color: var(--gold); }
+  .text-red { color: var(--red); }
+  .text-green { color: var(--green); }
+  .text-sm { font-size: 12px; }
+  .text-xs { font-size: 11px; color: var(--text3); }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* OB input highlight */
+  .ob-input-wrap {
+    background: var(--gold-dim); border: 1px solid rgba(212,160,23,0.3);
+    border-radius: var(--radius); padding: 16px;
+  }
+  .ob-input-wrap input { background: var(--card); }
+
+  /* Streak */
+  .streak-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<!-- OFFLINE BANNER -->
+<div class="banner banner-offline" id="offline-banner">
+  <span>📡</span> Modo offline — los cambios se sincronizarán al reconectar
+</div>
+
+<!-- HEADER -->
+<header id="header">
+  <div class="header-left">
+    <div class="logo-mark" id="logo-mark">IB</div>
+    <div>
+      <div class="header-title" id="header-title">IB Trader</div>
+      <div class="header-subtitle" id="header-subtitle">Dashboard Institucional</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="sync-badge offline" id="sync-badge">
+      <div class="sync-dot"></div>
+      <span id="sync-text">Sin Firebase</span>
+    </div>
+    <div id="auth-area">
+      <button class="btn-signin" onclick="signInGoogle()">Iniciar sesión</button>
+    </div>
+  </div>
+</header>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="nav-section-label">Principal</div>
+  <div class="nav-item active" onclick="navigate('dashboard')" data-page="dashboard">
+    <span class="nav-icon">⚡</span><span class="nav-label">Dashboard</span>
+  </div>
+  <div class="nav-item" onclick="navigate('checklist')" data-page="checklist">
+    <span class="nav-icon">✅</span><span class="nav-label">Checklist</span>
+  </div>
+  <div class="nav-section-label">Análisis</div>
+  <div class="nav-item" onclick="navigate('calculator')" data-page="calculator">
+    <span class="nav-icon">🧮</span><span class="nav-label">Calculadora</span>
+  </div>
+  <div class="nav-item" onclick="navigate('journal')" data-page="journal">
+    <span class="nav-icon">📒</span><span class="nav-label">Journal</span>
+  </div>
+  <div class="nav-section-label">Recursos</div>
+  <div class="nav-item" onclick="navigate('reference')" data-page="reference">
+    <span class="nav-icon">📐</span><span class="nav-label">Referencia</span>
+  </div>
+  <div class="nav-item" onclick="navigate('tracker')" data-page="tracker">
+    <span class="nav-icon">📊</span><span class="nav-label">Tracker Semanal</span>
+  </div>
+  <div class="nav-section-label">Sistema</div>
+  <div class="nav-item" onclick="navigate('settings')" data-page="settings">
+    <span class="nav-icon">⚙️</span><span class="nav-label">Configuración</span>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main id="main">
+
+  <!-- ===== DASHBOARD ===== -->
+  <section class="section-page active" id="page-dashboard">
+    <div class="section-title" id="dash-title">Dashboard</div>
+    <div class="section-desc">Estado de mercado en tiempo real</div>
+
+    <div class="grid-3 mb16">
+      <!-- NY Clock -->
+      <div class="clock-card">
+        <div class="clock-label">🗽 Nueva York</div>
+        <div class="clock-main" id="clock-ny">--:--:--</div>
+        <div class="clock-sub text-xs" id="clock-ny-date" style="margin-top:6px">---</div>
+      </div>
+      <!-- London Clock -->
+      <div class="clock-card" style="border-color:rgba(59,130,246,0.25)">
+        <div class="clock-label">🇬🇧 Londres</div>
+        <div class="clock-main" id="clock-ldn" style="color:#60a5fa">--:--:--</div>
+        <div class="clock-sub text-xs" id="clock-ldn-date" style="margin-top:6px">---</div>
+      </div>
+      <!-- Session Status -->
+      <div class="clock-card" style="border-color:rgba(255,255,255,0.1)">
+        <div class="clock-label">📡 Sesión Activa</div>
+        <div id="session-status-big" style="font-size:16px;font-weight:700;margin-top:8px">—</div>
+        <div class="session-pills mt8">
+          <div class="session-pill inactive" id="pill-london">🇬🇧 Londres</div>
+          <div class="session-pill inactive" id="pill-ny">🗽 NY</div>
+          <div class="session-pill inactive" id="pill-eco">🔁 Eco</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Echo/OB Banner -->
+    <div id="eco-banner" class="banner banner-gold" style="display:none">
+      <span style="font-size:16px">🔁</span>
+      <span><strong>Eco de Londres activo</strong> — OB del día: <span id="eco-ob-level" class="mono"></span></span>
+    </div>
+
+    <!-- OB Input -->
+    <div class="ob-input-wrap mb16">
+      <div class="card-label">📍 Order Block del día (precio)</div>
+      <div class="flex-gap" style="margin-top:8px">
+        <input type="text" id="ob-price" placeholder="Ej: 1.08450" style="flex:1" oninput="saveOB()">
+        <div id="ob-saved-badge" style="display:none" class="badge badge-gold">💾 Guardado</div>
+      </div>
+      <div class="text-xs mt8">Ingresa el nivel del OB identificado en la sesión de Londres para activar el banner de Eco</div>
+    </div>
+
+    <!-- Stats row -->
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-v gold mono" id="dash-winrate">--%</div>
+        <div class="stat-l">Win Rate</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-v mono" id="dash-trades">0</div>
+        <div class="stat-l">Trades Totales</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-v mono" id="dash-pnl">$0</div>
+        <div class="stat-l">P&L Neto</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-v mono" id="dash-streak">--</div>
+        <div class="stat-l">Racha Actual</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CHECKLIST ===== -->
+  <section class="section-page" id="page-checklist">
+    <div class="section-title">Checklist Diario</div>
+    <div class="section-desc">Completa todos los ítems antes de operar</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="flex-between mb16">
+          <div style="font-size:14px;font-weight:700">Verificaciones del día</div>
+          <button class="btn btn-secondary btn-sm" onclick="resetChecklist()">↺ Reset</button>
+        </div>
+        <div id="checklist-items"></div>
+        <div id="ready-indicator" class="ready-btn not-ready">❌ No operes hoy</div>
+      </div>
+      <div class="card card-gold">
+        <div style="font-size:14px;font-weight:700;margin-bottom:16px">📊 Estado de hoy</div>
+        <div id="check-progress-wrap">
+          <div class="flex-between mb8">
+            <span class="text-sm">Progreso</span>
+            <span class="mono text-sm" id="check-count">0/0</span>
+          </div>
+          <div style="background:var(--border2);border-radius:4px;height:8px;overflow:hidden">
+            <div id="check-bar" style="height:100%;background:var(--gold);width:0%;transition:width 0.4s ease;border-radius:4px"></div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="text-xs" style="line-height:1.8">
+          <div>⏰ Reset automático a medianoche (zona horaria configurada)</div>
+          <div>💡 Configura tus ítems en Configuración → Checklist</div>
+          <div>🔐 Estado sincronizado en tiempo real</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CALCULATOR ===== -->
+  <section class="section-page" id="page-calculator">
+    <div class="section-title">Calculadora R/R</div>
+    <div class="section-desc">Calcula tamaño de posición y ratio riesgo/beneficio</div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;margin-bottom:16px">Parámetros</div>
+        <div class="input-group">
+          <label class="input-label">Capital de la cuenta ($)</label>
+          <input type="number" id="calc-capital" placeholder="10000" oninput="calcRR()">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Riesgo por operación (%)</label>
+          <input type="number" id="calc-risk" placeholder="1" step="0.1" oninput="calcRR()">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Precio de Entrada</label>
+          <input type="number" id="calc-entry" placeholder="1.08500" step="0.00001" oninput="calcRR()">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Stop Loss</label>
+          <input type="number" id="calc-sl" placeholder="1.08350" step="0.00001" oninput="calcRR()">
+        </div>
+        <div class="input-group" style="margin-bottom:0">
+          <label class="input-label">Take Profit</label>
+          <input type="number" id="calc-tp" placeholder="1.08800" step="0.00001" oninput="calcRR()">
+        </div>
+      </div>
+
+      <div class="card card-gold">
+        <div style="font-size:14px;font-weight:700;margin-bottom:8px">Resultado</div>
+        <div id="calc-rr-display" class="calc-rr text-gold">—</div>
+        <div class="text-xs" style="text-align:center;margin-bottom:16px" id="calc-rr-label">Ratio R/R</div>
+        <div id="rr-warning" style="display:none;margin-bottom:12px"></div>
+        <div class="calc-result" id="calc-result">
+          <div class="calc-row"><span class="label">Pérdida máxima</span><span class="value red" id="calc-loss">—</span></div>
+          <div class="calc-row"><span class="label">Tamaño posición ($)</span><span class="value" id="calc-size">—</span></div>
+          <div class="calc-row"><span class="label">Ganancia potencial</span><span class="value green" id="calc-gain">—</span></div>
+          <div class="calc-row"><span class="label">Pips SL</span><span class="value" id="calc-sl-pips">—</span></div>
+          <div class="calc-row"><span class="label">Pips TP</span><span class="value" id="calc-tp-pips">—</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== JOURNAL ===== -->
+  <section class="section-page" id="page-journal">
+    <div class="section-title">Journal de Operaciones</div>
+    <div class="section-desc">Registra y analiza tu desempeño histórico</div>
+
+    <div class="stats-row mb16">
+      <div class="stat-item">
+        <div class="stat-v mono" id="j-total">0</div>
+        <div class="stat-l">Operaciones</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-v gold mono" id="j-winrate">--%</div>
+        <div class="stat-l">Win Rate</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-v mono" id="j-pnl">$0</div>
+        <div class="stat-l">P&L Neto</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-v mono" id="j-streak">—</div>
+        <div class="stat-l">Racha</div>
+      </div>
+    </div>
+
+    <div class="grid-2 mb24">
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;margin-bottom:16px">➕ Nueva operación</div>
+        <div class="settings-grid-2">
+          <div class="input-group">
+            <label class="input-label">Fecha</label>
+            <input type="date" id="j-date">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Par / Activo</label>
+            <input type="text" id="j-pair" placeholder="EURUSD">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Dirección</label>
+            <select id="j-dir"><option value="BUY">BUY 🟢</option><option value="SELL">SELL 🔴</option></select>
+          </div>
+          <div class="input-group">
+            <label class="input-label">Entrada</label>
+            <input type="number" id="j-entry" placeholder="1.08500" step="0.00001">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Stop Loss</label>
+            <input type="number" id="j-sl" placeholder="1.08350" step="0.00001">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Take Profit</label>
+            <input type="number" id="j-tp" placeholder="1.08800" step="0.00001">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Resultado ($)</label>
+            <input type="number" id="j-result" placeholder="-50 o +150">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Estado</label>
+            <select id="j-outcome"><option value="WIN">WIN</option><option value="LOSS">LOSS</option><option value="BE">BREAK EVEN</option></select>
+          </div>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Notas emocionales / observaciones</label>
+          <textarea id="j-notes" placeholder="¿Cómo te sentiste? ¿Seguiste el plan?"></textarea>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="addJournalEntry()">💾 Guardar operación</button>
+      </div>
+      <div class="card card-gold">
+        <div style="font-size:14px;font-weight:700;margin-bottom:16px">📈 Distribución resultados</div>
+        <canvas id="journal-chart" height="220"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:14px;font-weight:700;margin-bottom:16px">📋 Historial</div>
+      <div class="journal-table-wrap">
+        <table id="journal-table">
+          <thead>
+            <tr>
+              <th>Fecha</th><th>Par</th><th>Dir</th><th>Entrada</th>
+              <th>SL</th><th>TP</th><th>Resultado</th><th>Estado</th><th>Notas</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="journal-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== REFERENCE ===== -->
+  <section class="section-page" id="page-reference">
+    <div class="section-title">Referencia Rápida</div>
+    <div class="section-desc">Guía de la estrategia institucional OB + Fibonacci + Eco de Londres</div>
+
+    <div class="grid-3">
+      <!-- Sessions -->
+      <div class="card ref-card">
+        <div class="ref-title">🕐 Horarios de Sesiones</div>
+        <div id="ref-sessions"></div>
+      </div>
+      <!-- OB Rules -->
+      <div class="card ref-card">
+        <div class="ref-title">📦 Regla del Order Block</div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong style="color:var(--green)">OB Alcista:</strong> La última vela roja (bajista) antes de un movimiento alcista fuerte. La vela que fue la "última oferta antes de la subida". El precio regresa a ese rango para recoger liquidez.</div></div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong style="color:var(--red)">OB Bajista:</strong> La última vela verde (alcista) antes de un movimiento bajista fuerte. El precio regresa a ese rango para distribuir.</div></div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong>Confirmación:</strong> Quiebre de estructura (BOS/CHoCH) en TF menor (1M–5M) dentro del OB para entrada precisa.</div></div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong>Invalidación:</strong> Si el precio cierra por debajo del OB alcista (o encima del OB bajista), el setup queda inválido.</div></div>
+      </div>
+      <!-- Fibonacci -->
+      <div class="card ref-card">
+        <div class="ref-title">📏 Fibonacci Institucional</div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong style="color:var(--gold)">Zona válida:</strong> 30% – 80% del retroceso. Las instituciones acumulan/distribuyen en este rango.</div></div>
+        <div class="ref-item"><div class="ref-dot" style="background:var(--gold2)"></div><div><strong style="color:var(--gold2)">Sweet Spot (60%):</strong> Nivel de máxima probabilidad. Confluence ideal con OB + imbalance.</div></div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong>No operar:</strong> Entradas por encima del 80% o por debajo del 30% tienen R/R desfavorable y baja probabilidad institucional.</div></div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong>Eco de Londres:</strong> Si en la sesión de NY el precio regresa al OB identificado en Londres que esté en zona Fib 30-80%, es una entrada de alta probabilidad.</div></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="ref-title">⚡ Proceso de Análisis — Checklist Mental</div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong>1. Bias HTF (4H/D):</strong> ¿Tendencia general? ¿Por encima o debajo de OB clave?</div></div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong>2. Sesión de Londres (1:00–5:00 AM NY):</strong> Identificar el movimiento institucional, marcar el OB del swing inicial.</div></div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong>3. Fibonacci:</strong> Trazar de swing low a swing high (alcista) o viceversa. Zona de interés: 30–80%.</div></div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong>4. Confluencia:</strong> ¿El OB está en zona Fib? ¿Hay imbalance/FVG en la zona?</div></div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong>5. Eco de NY (7–12 AM):</strong> Esperar que el precio regrese al OB marcado. Confirmar en 1M/5M.</div></div>
+        <div class="ref-item"><div class="ref-dot"></div><div><strong>6. Ejecución:</strong> Entrada en el OB con SL por debajo/encima del OB. Mínimo 2:1 R/R.</div></div>
+      </div>
+      <div class="card">
+        <div class="ref-title">🚫 Reglas de Gestión y Psicología</div>
+        <div class="ref-item"><div class="ref-dot" style="background:var(--red)"></div><div>Máximo <strong>2 operaciones perdedoras</strong> consecutivas → parar el día</div></div>
+        <div class="ref-item"><div class="ref-dot" style="background:var(--red)"></div><div>Pérdida del <strong>3% del capital</strong> en el día → parar inmediatamente</div></div>
+        <div class="ref-item"><div class="ref-dot" style="background:var(--gold)"></div><div>Solo operar en la ventana de <strong>Eco de NY (7 AM–12 PM)</strong></div></div>
+        <div class="ref-item"><div class="ref-dot" style="background:var(--gold)"></div><div>Sin noticias de <strong>alto impacto</strong> durante la operación (Forex Factory)</div></div>
+        <div class="ref-item"><div class="ref-dot" style="background:var(--green)"></div><div>R/R mínimo <strong>2:1</strong>. No ajustar SL para no moverse en pérdida</div></div>
+        <div class="ref-item"><div class="ref-dot" style="background:var(--green)"></div><div>Registrar <strong>todas las operaciones</strong> en el journal sin excepción</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TRACKER ===== -->
+  <section class="section-page" id="page-tracker">
+    <div class="section-title">Tracker Semanal</div>
+    <div class="section-desc">Setups identificados vs operados por día</div>
+
+    <div class="card mb16">
+      <div class="flex-between mb16">
+        <div style="font-size:14px;font-weight:700">Semana actual</div>
+        <div class="flex-gap">
+          <button class="btn btn-secondary btn-sm" onclick="prevWeek()">← Anterior</button>
+          <span id="week-label" class="text-sm mono"></span>
+          <button class="btn btn-secondary btn-sm" onclick="nextWeek()">Siguiente →</button>
+        </div>
+      </div>
+      <div class="tracker-inputs" id="tracker-inputs"></div>
+      <button class="btn btn-primary" onclick="saveTracker()">💾 Guardar semana</button>
+    </div>
+
+    <div class="chart-wrap">
+      <canvas id="tracker-chart" height="200"></canvas>
+    </div>
+  </section>
+
+  <!-- ===== SETTINGS ===== -->
+  <section class="section-page" id="page-settings">
+    <div class="section-title">Configuración</div>
+    <div class="section-desc">Personaliza todo sin tocar código</div>
+
+    <!-- General -->
+    <div class="settings-section">
+      <div class="settings-section-title">⚙️ General</div>
+      <div class="settings-grid-2">
+        <div class="input-group">
+          <label class="input-label">Nombre del trader</label>
+          <input type="text" id="s-trader-name" placeholder="Tu nombre">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Nombre de la estrategia</label>
+          <input type="text" id="s-strategy-name" placeholder="OB + Fibonacci + Eco Londres">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Zona horaria</label>
+          <select id="s-timezone"></select>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Moneda de la cuenta</label>
+          <select id="s-currency">
+            <option value="USD">USD — Dólar</option>
+            <option value="EUR">EUR — Euro</option>
+            <option value="COP">COP — Peso colombiano</option>
+            <option value="GBP">GBP — Libra</option>
+          </select>
+        </div>
+        <div class="input-group">
+          <label class="input-label">Capital inicial ($)</label>
+          <input type="number" id="s-capital" placeholder="10000">
+        </div>
+      </div>
+    </div>
+
+    <!-- Sessions -->
+    <div class="settings-section">
+      <div class="settings-section-title">🕐 Sesiones de Trading</div>
+      <div class="settings-grid-2">
+        <div class="input-group">
+          <label class="input-label">Inicio Sesión Londres (hora NY)</label>
+          <input type="time" id="s-london-start" value="01:00">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Fin Sesión Londres (hora NY)</label>
+          <input type="time" id="s-london-end" value="05:00">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Inicio Ventana NY / Eco</label>
+          <input type="time" id="s-ny-start" value="07:00">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Fin Ventana NY / Eco</label>
+          <input type="time" id="s-ny-end" value="12:00">
+        </div>
+      </div>
+    </div>
+
+    <!-- Risk -->
+    <div class="settings-section">
+      <div class="settings-section-title">⚠️ Gestión de Riesgo</div>
+      <div class="settings-grid-2">
+        <div class="input-group">
+          <label class="input-label">Riesgo por operación (%)</label>
+          <input type="number" id="s-risk-pct" placeholder="1" step="0.1">
+        </div>
+        <div class="input-group">
+          <label class="input-label">R/R mínimo aceptable</label>
+          <input type="number" id="s-min-rr" placeholder="2" step="0.1">
+        </div>
+      </div>
+    </div>
+
+    <!-- Checklist Editor -->
+    <div class="settings-section">
+      <div class="settings-section-title">✅ Ítems del Checklist</div>
+      <div id="checklist-editor"></div>
+      <div class="flex-gap mt16">
+        <button class="btn btn-secondary btn-sm" onclick="addChecklistItem()">➕ Agregar ítem</button>
+      </div>
+    </div>
+
+    <!-- Notifications -->
+    <div class="settings-section">
+      <div class="settings-section-title">🔔 Notificaciones</div>
+      <div class="card">
+        <div class="toggle-wrap">
+          <div class="toggle-info">
+            <div class="toggle-name">Activar notificaciones del navegador</div>
+            <div class="toggle-desc">Requiere permiso del navegador</div>
+          </div>
+          <div class="toggle" id="toggle-notif" onclick="toggleNotif()"></div>
+        </div>
+        <div class="toggle-wrap">
+          <div class="toggle-info">
+            <div class="toggle-name">⏰ Londres abre en 30 min (12:30 AM NY)</div>
+            <div class="toggle-desc">Alerta antes de la sesión de Londres</div>
+          </div>
+          <div class="toggle" id="toggle-notif-london" onclick="toggleNotifLondon()"></div>
+        </div>
+        <div class="toggle-wrap">
+          <div class="toggle-info">
+            <div class="toggle-name">⏰ Nueva York abre en 15 min (6:45 AM NY)</div>
+            <div class="toggle-desc">Alerta antes de la ventana del Eco</div>
+          </div>
+          <div class="toggle" id="toggle-notif-ny" onclick="toggleNotifNY()"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Firebase -->
+    <div class="settings-section">
+      <div class="settings-section-title">🔥 Firebase — Sincronización</div>
+      <div class="card">
+        <div class="text-xs mb16" style="line-height:1.8">
+          Crea un proyecto en <strong style="color:var(--gold)">console.firebase.google.com</strong>, activa Firestore y Google Auth, luego ingresa tu configuración:
+        </div>
+        <div class="settings-grid-2">
+          <div class="input-group">
+            <label class="input-label">API Key</label>
+            <input type="text" id="fb-apikey" placeholder="AIzaSy...">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Auth Domain</label>
+            <input type="text" id="fb-authdomain" placeholder="proyecto.firebaseapp.com">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Project ID</label>
+            <input type="text" id="fb-projectid" placeholder="mi-proyecto-trader">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Storage Bucket</label>
+            <input type="text" id="fb-bucket" placeholder="mi-proyecto.appspot.com">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Messaging Sender ID</label>
+            <input type="text" id="fb-senderid" placeholder="1234567890">
+          </div>
+          <div class="input-group">
+            <label class="input-label">App ID</label>
+            <input type="text" id="fb-appid" placeholder="1:123:web:abc...">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="connectFirebase()">🔌 Guardar y conectar Firebase</button>
+        <div id="firebase-status" class="firebase-status idle" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- Save -->
+    <div class="flex-gap">
+      <button class="btn btn-primary" onclick="saveSettings()">💾 Guardar configuración</button>
+      <span id="settings-saved" style="display:none;font-size:12px;color:var(--green)">✅ Guardado</span>
+    </div>
+  </section>
+
+</main>
+
+<!-- MOBILE NAV -->
+<nav id="mobile-nav">
+  <div class="mob-nav-item active" onclick="navigate('dashboard')" data-page="dashboard">
+    <div class="mob-icon">⚡</div><div>Dashboard</div>
+  </div>
+  <div class="mob-nav-item" onclick="navigate('checklist')" data-page="checklist">
+    <div class="mob-icon">✅</div><div>Checklist</div>
+  </div>
+  <div class="mob-nav-item" onclick="navigate('calculator')" data-page="calculator">
+    <div class="mob-icon">🧮</div><div>Calc</div>
+  </div>
+  <div class="mob-nav-item" onclick="navigate('journal')" data-page="journal">
+    <div class="mob-icon">📒</div><div>Journal</div>
+  </div>
+  <div class="mob-nav-item" onclick="navigate('settings')" data-page="settings">
+    <div class="mob-icon">⚙️</div><div>Config</div>
+  </div>
+</nav>
+
+<!-- Firebase SDK v9 compat (loaded dynamically after config) -->
+<script>
+// =============================================
+// STATE & CONFIG
+// =============================================
+const DEFAULT_CONFIG = {
+  traderName: 'Trader',
+  strategyName: 'OB + Fibonacci + Eco Londres',
+  timezone: 'America/New_York',
+  currency: 'USD',
+  capital: 10000,
+  londonStart: '01:00',
+  londonEnd: '05:00',
+  nyStart: '07:00',
+  nyEnd: '12:00',
+  riskPct: 1,
+  minRR: 2,
+  notifEnabled: false,
+  notifLondon: false,
+  notifNY: false,
+  checklistItems: [
+    'Revisé Forex Factory',
+    'No hay eventos de alto impacto',
+    'Hice ejercicio hoy',
+    'Estado emocional estable',
+    'Identifiqué el OB en la sesión de Londres',
+    'Tracé el Fibonacci correctamente',
+    'El OB está en zona 30–80% (ideal 60%)',
+    'Confirmé quiebre de estructura en TF menor'
+  ]
+};
+
+let CONFIG = { ...DEFAULT_CONFIG };
+let checklistState = {};
+let journalEntries = [];
+let trackerData = {};
+let obPrice = '';
+let currentUser = null;
+let db = null;
+let auth = null;
+let firebaseApp = null;
+let isOnline = navigator.onLine;
+let currentWeek = getWeekKey(new Date());
+let trackerChart = null;
+let journalChart = null;
+let notifTimers = [];
+let lastCheckDate = '';
+let syncStatus = 'offline'; // offline | syncing | synced
+
+// =============================================
+// STORAGE HELPERS
+// =============================================
+function ls(key, val) {
+  if (val !== undefined) { try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){} }
+  else { try { return JSON.parse(localStorage.getItem(key)); } catch(e){ return null; } }
+}
+
+function lsRaw(key, val) {
+  if (val !== undefined) { try { localStorage.setItem(key, val); } catch(e){} }
+  else { return localStorage.getItem(key); }
+}
+
+function loadFromLS() {
+  CONFIG = { ...DEFAULT_CONFIG, ...(ls('config') || {}) };
+  checklistState = ls('checklistState') || {};
+  journalEntries = ls('journalEntries') || [];
+  trackerData = ls('trackerData') || {};
+  obPrice = lsRaw('obPrice') || '';
+  lastCheckDate = lsRaw('lastCheckDate') || '';
+}
+
+function saveAllToLS() {
+  ls('config', CONFIG);
+  ls('checklistState', checklistState);
+  ls('journalEntries', journalEntries);
+  ls('trackerData', trackerData);
+  lsRaw('obPrice', obPrice);
+}
+
+// =============================================
+// FIREBASE
+// =============================================
+function loadFirebaseSDK(callback) {
+  if (window.firebase) { callback(); return; }
+  const scripts = [
+    'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
+    'https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js',
+    'https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js'
+  ];
+  let loaded = 0;
+  scripts.forEach(src => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => { loaded++; if (loaded === scripts.length) callback(); };
+    s.onerror = () => console.error('Failed to load', src);
+    document.head.appendChild(s);
+  });
+}
+
+function getFBConfig() {
+  return {
+    apiKey: lsRaw('fb_apikey'),
+    authDomain: lsRaw('fb_authdomain'),
+    projectId: lsRaw('fb_projectid'),
+    storageBucket: lsRaw('fb_bucket'),
+    messagingSenderId: lsRaw('fb_senderid'),
+    appId: lsRaw('fb_appid')
+  };
+}
+
+function connectFirebase() {
+  const cfg = {
+    apiKey: document.getElementById('fb-apikey').value.trim(),
+    authDomain: document.getElementById('fb-authdomain').value.trim(),
+    projectId: document.getElementById('fb-projectid').value.trim(),
+    storageBucket: document.getElementById('fb-bucket').value.trim(),
+    messagingSenderId: document.getElementById('fb-senderid').value.trim(),
+    appId: document.getElementById('fb-appid').value.trim()
+  };
+  if (!cfg.apiKey || !cfg.projectId) {
+    showFirebaseStatus('err', '❌ API Key y Project ID son requeridos');
+    return;
+  }
+  lsRaw('fb_apikey', cfg.apiKey);
+  lsRaw('fb_authdomain', cfg.authDomain);
+  lsRaw('fb_projectid', cfg.projectId);
+  lsRaw('fb_bucket', cfg.storageBucket);
+  lsRaw('fb_senderid', cfg.messagingSenderId);
+  lsRaw('fb_appid', cfg.appId);
+  showFirebaseStatus('idle', '⏳ Cargando SDK de Firebase...');
+  loadFirebaseSDK(() => initFirebase(cfg));
+}
+
+function initFirebase(cfg) {
+  try {
+    if (!cfg || !cfg.apiKey) { cfg = getFBConfig(); }
+    if (!cfg || !cfg.apiKey) return;
+    if (firebaseApp) {
+      try { firebaseApp.delete(); } catch(e) {}
+    }
+    firebaseApp = firebase.initializeApp(cfg, 'trader-' + Date.now());
+    auth = firebaseApp.auth();
+    db = firebaseApp.firestore();
+    showFirebaseStatus('ok', '✅ Sincronización activa');
+    setSyncBadge('synced', 'Conectado');
+    auth.onAuthStateChanged(user => {
+      currentUser = user;
+      updateAuthUI(user);
+      if (user) syncFromFirestore();
+    });
+    showFirebaseStatus('ok', '✅ Firebase conectado — inicia sesión con Google');
+  } catch(e) {
+    showFirebaseStatus('err', '❌ Error: ' + e.message);
+    setSyncBadge('offline', 'Error Firebase');
+  }
+}
+
+function showFirebaseStatus(type, msg) {
+  const el = document.getElementById('firebase-status');
+  el.style.display = 'block';
+  el.className = 'firebase-status ' + type;
+  el.textContent = msg;
+}
+
+async function syncToFirestore() {
+  if (!db || !currentUser) return;
+  setSyncBadge('syncing', 'Guardando...');
+  try {
+    const uid = currentUser.uid;
+    await db.collection('users').doc(uid).set({
+      config: CONFIG,
+      checklistState,
+      journalEntries,
+      trackerData,
+      obPrice,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+    setSyncBadge('synced', 'Sincronizado');
+  } catch(e) {
+    setSyncBadge('offline', 'Error sync');
+    console.error(e);
+  }
+}
+
+async function syncFromFirestore() {
+  if (!db || !currentUser) return;
+  setSyncBadge('syncing', 'Cargando...');
+  try {
+    const uid = currentUser.uid;
+    const doc = await db.collection('users').doc(uid).get();
+    if (doc.exists) {
+      const data = doc.data();
+      if (data.config) CONFIG = { ...DEFAULT_CONFIG, ...data.config };
+      if (data.checklistState) checklistState = data.checklistState;
+      if (data.journalEntries) journalEntries = data.journalEntries;
+      if (data.trackerData) trackerData = data.trackerData;
+      if (data.obPrice !== undefined) obPrice = data.obPrice;
+      saveAllToLS();
+      applyConfig();
+      renderChecklist();
+      renderJournal();
+      renderTracker();
+      updateDashboardStats();
+      document.getElementById('ob-price').value = obPrice || '';
+    }
+    setSyncBadge('synced', 'Sincronizado');
+    // Real-time listener
+    db.collection('users').doc(uid).onSnapshot(snap => {
+      if (!snap.exists) return;
+      const d = snap.data();
+      if (d.config) CONFIG = { ...DEFAULT_CONFIG, ...d.config };
+      if (d.checklistState) checklistState = d.checklistState;
+      if (d.journalEntries) journalEntries = d.journalEntries;
+      if (d.trackerData) trackerData = d.trackerData;
+      if (d.obPrice !== undefined) obPrice = d.obPrice;
+      saveAllToLS();
+      applyConfig();
+      renderChecklist();
+      renderJournal();
+      renderTracker();
+      updateDashboardStats();
+      document.getElementById('ob-price').value = obPrice || '';
+      setSyncBadge('synced', 'Sincronizado');
+    });
+  } catch(e) {
+    setSyncBadge('offline', 'Sin conexión');
+    console.error(e);
+  }
+}
+
+function setSyncBadge(state, text) {
+  syncStatus = state;
+  const badge = document.getElementById('sync-badge');
+  const span = document.getElementById('sync-text');
+  badge.className = 'sync-badge ' + state;
+  span.textContent = text;
+}
+
+// =============================================
+// AUTH
+// =============================================
+function signInGoogle() {
+  if (!auth) {
+    loadFirebaseSDK(() => {
+      const cfg = getFBConfig();
+      if (!cfg.apiKey) {
+        navigate('settings');
+        alert('Primero configura Firebase en la sección de Configuración');
+        return;
+      }
+      initFirebase(cfg);
+      setTimeout(() => doSignIn(), 800);
+    });
+  } else { doSignIn(); }
+}
+
+function doSignIn() {
+  if (!auth) return;
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).catch(e => console.error(e));
+}
+
+function signOut() {
+  if (auth) auth.signOut();
+  currentUser = null;
+  updateAuthUI(null);
+  setSyncBadge('offline', 'Sin sesión');
+}
+
+function updateAuthUI(user) {
+  const area = document.getElementById('auth-area');
+  if (user) {
+    area.innerHTML = `
+      <div class="user-chip" onclick="signOut()">
+        ${user.photoURL ? `<img src="${user.photoURL}" alt="">` : `<div class="avatar-placeholder">${user.displayName?.[0]||'U'}</div>`}
+        <span>${user.displayName?.split(' ')[0] || 'Usuario'}</span>
+        <span style="color:var(--text3);font-size:11px">✕</span>
+      </div>`;
+  } else {
+    area.innerHTML = `<button class="btn-signin" onclick="signInGoogle()">Iniciar sesión</button>`;
+  }
+}
+
+// =============================================
+// NAVIGATION
+// =============================================
+function navigate(page) {
+  document.querySelectorAll('.section-page').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-' + page)?.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === page));
+  document.querySelectorAll('.mob-nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === page));
+  if (page === 'settings') populateSettings();
+  if (page === 'tracker') { initTracker(); }
+  if (page === 'journal') renderJournalChart();
+}
+
+// =============================================
+// CLOCK & SESSIONS
+// =============================================
+function getNYTime() {
+  return new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+}
+function getLondonTime() {
+  return new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/London' }));
+}
+function getLocalTime() {
+  return new Date(new Date().toLocaleString('en-US', { timeZone: CONFIG.timezone || 'America/New_York' }));
+}
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function fmtTime(d) { return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+function fmtDate(d) {
+  return d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'short' });
+}
+
+function timeToMins(str) {
+  const [h, m] = str.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function isInSession(sessionStart, sessionEnd) {
+  const ny = getNYTime();
+  const cur = ny.getHours() * 60 + ny.getMinutes();
+  const s = timeToMins(sessionStart);
+  const e = timeToMins(sessionEnd);
+  if (s <= e) return cur >= s && cur <= e;
+  return cur >= s || cur <= e;
+}
+
+function updateClocks() {
+  const ny = getNYTime();
+  const ldn = getLondonTime();
+  document.getElementById('clock-ny').textContent = fmtTime(ny);
+  document.getElementById('clock-ny-date').textContent = fmtDate(ny);
+  document.getElementById('clock-ldn').textContent = fmtTime(ldn);
+  document.getElementById('clock-ldn-date').textContent = fmtDate(ldn);
+
+  const londonActive = isInSession(CONFIG.londonStart, CONFIG.londonEnd);
+  const nyActive = isInSession(CONFIG.nyStart, CONFIG.nyEnd);
+
+  document.getElementById('pill-london').className = 'session-pill ' + (londonActive ? 'active' : 'inactive');
+  document.getElementById('pill-ny').className = 'session-pill ' + (nyActive ? 'active' : 'inactive');
+
+  const hasOB = obPrice && obPrice.trim() !== '';
+  const ecoActive = nyActive && hasOB;
+  document.getElementById('pill-eco').className = 'session-pill ' + (ecoActive ? 'active' : 'inactive');
+
+  const ecoBanner = document.getElementById('eco-banner');
+  ecoBanner.style.display = ecoActive ? 'flex' : 'none';
+  if (ecoActive) document.getElementById('eco-ob-level').textContent = obPrice;
+
+  let statusText = '⬛ Mercado tranquilo';
+  if (londonActive) statusText = '🟢 Sesión de Londres activa';
+  if (nyActive) statusText = '🟡 Ventana Eco de NY activa';
+  if (londonActive && nyActive) statusText = '🟢 Transición Londres → NY';
+  document.getElementById('session-status-big').textContent = statusText;
+
+  // Midnight reset
+  const today = ny.toISOString().slice(0, 10);
+  if (today !== lastCheckDate) {
+    resetChecklistSilent();
+    lastCheckDate = today;
+    lsRaw('lastCheckDate', today);
+    saveAllToLS();
+    if (db && currentUser) syncToFirestore();
+  }
+
+  // Notifications
+  checkNotifications(ny);
+}
+
+// =============================================
+// CHECKLIST
+// =============================================
+function renderChecklist() {
+  const container = document.getElementById('checklist-items');
+  container.innerHTML = '';
+  if (!CONFIG.checklistItems || !CONFIG.checklistItems.length) {
+    container.innerHTML = '<div class="text-xs">No hay ítems. Agrégalos en Configuración.</div>';
+    updateReadyState();
+    return;
+  }
+  CONFIG.checklistItems.forEach((item, i) => {
+    const checked = !!checklistState['item_' + i];
+    const div = document.createElement('div');
+    div.className = 'check-item' + (checked ? ' checked' : '');
+    div.innerHTML = `
+      <div class="check-box">${checked ? '✓' : ''}</div>
+      <div class="check-text">${item}</div>`;
+    div.onclick = () => toggleCheck(i, div);
+    container.appendChild(div);
+  });
+  updateReadyState();
+}
+
+function toggleCheck(i, div) {
+  const key = 'item_' + i;
+  checklistState[key] = !checklistState[key];
+  div.classList.toggle('checked', checklistState[key]);
+  div.querySelector('.check-box').textContent = checklistState[key] ? '✓' : '';
+  updateReadyState();
+  saveAllToLS();
+  if (db && currentUser) syncToFirestore();
+}
+
+function updateReadyState() {
+  const total = CONFIG.checklistItems?.length || 0;
+  const done = Object.values(checklistState).filter(Boolean).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const ready = done === total && total > 0;
+  const btn = document.getElementById('ready-indicator');
+  if (btn) {
+    btn.className = 'ready-btn ' + (ready ? 'ready' : 'not-ready');
+    btn.textContent = ready ? '✅ Listo para operar' : '❌ No operes hoy';
+  }
+  const count = document.getElementById('check-count');
+  const bar = document.getElementById('check-bar');
+  if (count) count.textContent = `${done}/${total}`;
+  if (bar) bar.style.width = pct + '%';
+}
+
+function resetChecklist() {
+  checklistState = {};
+  saveAllToLS();
+  if (db && currentUser) syncToFirestore();
+  renderChecklist();
+}
+
+function resetChecklistSilent() {
+  checklistState = {};
+}
+
+// =============================================
+// OB / DASHBOARD
+// =============================================
+function saveOB() {
+  obPrice = document.getElementById('ob-price').value.trim();
+  lsRaw('obPrice', obPrice);
+  const badge = document.getElementById('ob-saved-badge');
+  badge.style.display = 'flex';
+  setTimeout(() => badge.style.display = 'none', 2000);
+  if (db && currentUser) syncToFirestore();
+}
+
+function updateDashboardStats() {
+  const total = journalEntries.length;
+  const wins = journalEntries.filter(e => e.outcome === 'WIN').length;
+  const pnl = journalEntries.reduce((s, e) => s + (parseFloat(e.result) || 0), 0);
+  const wr = total ? Math.round((wins / total) * 100) : null;
+  document.getElementById('dash-winrate').textContent = wr !== null ? wr + '%' : '--%';
+  document.getElementById('dash-trades').textContent = total;
+  const pnlEl = document.getElementById('dash-pnl');
+  pnlEl.textContent = (pnl >= 0 ? '+' : '') + pnl.toFixed(0) + ' ' + (CONFIG.currency || 'USD');
+  pnlEl.className = 'stat-v mono ' + (pnl >= 0 ? 'green' : 'red');
+  // Streak
+  let streak = 0, streakType = '';
+  for (let i = journalEntries.length - 1; i >= 0; i--) {
+    const o = journalEntries[i].outcome;
+    if (o === 'BE') continue;
+    if (streakType === '') streakType = o;
+    if (o === streakType) streak++;
+    else break;
+  }
+  const streakEl = document.getElementById('dash-streak');
+  if (streak > 0) {
+    streakEl.textContent = streak + (streakType === 'WIN' ? ' 🟢' : ' 🔴');
+    streakEl.className = 'stat-v mono ' + (streakType === 'WIN' ? 'green' : 'red');
+  } else {
+    streakEl.textContent = '—';
+    streakEl.className = 'stat-v mono';
+  }
+}
+
+// =============================================
+// CALCULATOR
+// =============================================
+function calcRR() {
+  const capital = parseFloat(document.getElementById('calc-capital').value) || CONFIG.capital || 10000;
+  const riskPct = parseFloat(document.getElementById('calc-risk').value) || CONFIG.riskPct || 1;
+  const entry = parseFloat(document.getElementById('calc-entry').value);
+  const sl = parseFloat(document.getElementById('calc-sl').value);
+  const tp = parseFloat(document.getElementById('calc-tp').value);
+
+  if (!entry || !sl || !tp) {
+    document.getElementById('calc-rr-display').textContent = '—';
+    return;
+  }
+
+  const slDist = Math.abs(entry - sl);
+  const tpDist = Math.abs(tp - entry);
+  if (!slDist) return;
+
+  const rr = tpDist / slDist;
+  const maxLoss = (capital * riskPct) / 100;
+  const posSize = maxLoss / slDist;
+  const maxGain = posSize * tpDist;
+  const slPips = Math.round(slDist * 100000);
+  const tpPips = Math.round(tpDist * 100000);
+
+  const rrEl = document.getElementById('calc-rr-display');
+  rrEl.textContent = rr.toFixed(2) + ':1';
+  const minRR = CONFIG.minRR || 2;
+  rrEl.className = 'calc-rr ' + (rr >= minRR ? 'text-green' : 'text-red');
+
+  const warn = document.getElementById('rr-warning');
+  if (rr < minRR) {
+    warn.style.display = 'block';
+    warn.className = 'banner banner-red';
+    warn.innerHTML = `⚠️ R/R de ${rr.toFixed(2)} es menor al mínimo de ${minRR}:1 — no operes este setup`;
+  } else {
+    warn.style.display = 'block';
+    warn.className = 'banner banner-green';
+    warn.innerHTML = `✅ R/R de ${rr.toFixed(2)}:1 cumple el mínimo. Setup válido para operar`;
+  }
+
+  document.getElementById('calc-loss').textContent = `-$${maxLoss.toFixed(2)}`;
+  document.getElementById('calc-size').textContent = `$${posSize.toFixed(0)}`;
+  document.getElementById('calc-gain').textContent = `+$${maxGain.toFixed(2)}`;
+  document.getElementById('calc-sl-pips').textContent = slPips + ' pips';
+  document.getElementById('calc-tp-pips').textContent = tpPips + ' pips';
+}
+
+// =============================================
+// JOURNAL
+// =============================================
+function addJournalEntry() {
+  const entry = {
+    id: Date.now(),
+    date: document.getElementById('j-date').value || new Date().toISOString().slice(0, 10),
+    pair: document.getElementById('j-pair').value || 'N/A',
+    direction: document.getElementById('j-dir').value,
+    entry: document.getElementById('j-entry').value,
+    sl: document.getElementById('j-sl').value,
+    tp: document.getElementById('j-tp').value,
+    result: document.getElementById('j-result').value || '0',
+    outcome: document.getElementById('j-outcome').value,
+    notes: document.getElementById('j-notes').value
+  };
+  journalEntries.unshift(entry);
+  saveAllToLS();
+  if (db && currentUser) syncToFirestore();
+  renderJournal();
+  updateDashboardStats();
+  // Clear form
+  ['j-pair','j-entry','j-sl','j-tp','j-result','j-notes'].forEach(id => document.getElementById(id).value = '');
+}
+
+function deleteJournalEntry(id) {
+  journalEntries = journalEntries.filter(e => e.id !== id);
+  saveAllToLS();
+  if (db && currentUser) syncToFirestore();
+  renderJournal();
+  updateDashboardStats();
+}
+
+function renderJournal() {
+  const tbody = document.getElementById('journal-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+
+  if (!journalEntries.length) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text3)">No hay operaciones registradas</td></tr>';
+  } else {
+    journalEntries.forEach(e => {
+      const r = parseFloat(e.result) || 0;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${e.date}</td>
+        <td style="font-weight:600">${e.pair}</td>
+        <td><span class="badge ${e.direction==='BUY'?'badge-green':'badge-red'}">${e.direction}</span></td>
+        <td class="mono">${e.entry}</td>
+        <td class="mono">${e.sl}</td>
+        <td class="mono">${e.tp}</td>
+        <td class="mono ${r>=0?'text-green':'text-red'}">${r>=0?'+':''}${r}</td>
+        <td><span class="badge ${e.outcome==='WIN'?'badge-green':e.outcome==='LOSS'?'badge-red':'badge-gray'}">${e.outcome}</span></td>
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;color:var(--text3)" title="${e.notes||''}">${e.notes||'—'}</td>
+        <td class="td-del" onclick="deleteJournalEntry(${e.id})">🗑</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Stats
+  const total = journalEntries.length;
+  const wins = journalEntries.filter(e => e.outcome === 'WIN').length;
+  const pnl = journalEntries.reduce((s, e) => s + (parseFloat(e.result) || 0), 0);
+  const wr = total ? Math.round((wins / total) * 100) : null;
+
+  document.getElementById('j-total').textContent = total;
+  const wrEl = document.getElementById('j-winrate');
+  wrEl.textContent = wr !== null ? wr + '%' : '--%';
+  wrEl.className = 'stat-v gold mono';
+  const pnlEl = document.getElementById('j-pnl');
+  pnlEl.textContent = (pnl >= 0 ? '+' : '') + pnl.toFixed(0);
+  pnlEl.className = 'stat-v mono ' + (pnl >= 0 ? 'text-green' : 'text-red');
+
+  let streak = 0, streakType = '';
+  for (let i = 0; i < journalEntries.length; i++) {
+    const o = journalEntries[i].outcome;
+    if (o === 'BE') continue;
+    if (streakType === '') streakType = o;
+    if (o === streakType) streak++;
+    else break;
+  }
+  const streakEl = document.getElementById('j-streak');
+  if (streak > 0) {
+    streakEl.textContent = streak + (streakType === 'WIN' ? 'W 🟢' : 'L 🔴');
+    streakEl.className = 'stat-v mono ' + (streakType === 'WIN' ? 'text-green' : 'text-red');
+  } else {
+    streakEl.textContent = '—';
+    streakEl.className = 'stat-v mono';
+  }
+  renderJournalChart();
+}
+
+function renderJournalChart() {
+  const canvas = document.getElementById('journal-chart');
+  if (!canvas) return;
+  const wins = journalEntries.filter(e => e.outcome === 'WIN').length;
+  const losses = journalEntries.filter(e => e.outcome === 'LOSS').length;
+  const be = journalEntries.filter(e => e.outcome === 'BE').length;
+  if (journalChart) journalChart.destroy();
+  journalChart = new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels: ['WIN', 'LOSS', 'BE'],
+      datasets: [{ data: [wins||0, losses||0, be||0], backgroundColor: ['#22c55e','#ef4444','#9090b0'], borderWidth: 0 }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#9090b0', font: { size: 11 }, padding: 12 } },
+        tooltip: { titleColor: '#e8e8f0', bodyColor: '#9090b0' }
+      },
+      cutout: '65%'
+    }
+  });
+}
+
+// =============================================
+// REFERENCE
+// =============================================
+function renderReference() {
+  const el = document.getElementById('ref-sessions');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="ref-item"><div class="ref-dot" style="background:#60a5fa"></div><div><strong style="color:#60a5fa">Londres:</strong> ${CONFIG.londonStart} – ${CONFIG.londonEnd} NY • Identificar OB y swing institucional</div></div>
+    <div class="ref-item"><div class="ref-dot" style="background:var(--gold)"></div><div><strong style="color:var(--gold)">Eco de NY:</strong> ${CONFIG.nyStart} – ${CONFIG.nyEnd} NY • Buscar retroceso al OB de Londres</div></div>
+    <div class="ref-item"><div class="ref-dot" style="background:var(--green)"></div><div><strong style="color:var(--green)">Pre-sesión:</strong> 12:30 AM NY — Revisión macro y Forex Factory antes de Londres</div></div>
+    <div class="ref-item"><div class="ref-dot"></div><div>Zona Fibonacci válida: <strong>30%–80%</strong> del retroceso • Sweet spot: <strong style="color:var(--gold)">60%</strong></div></div>
+    <div class="ref-item"><div class="ref-dot"></div><div>R/R mínimo configurado: <strong>${CONFIG.minRR}:1</strong> • Riesgo por op: <strong>${CONFIG.riskPct}%</strong></div></div>`;
+}
+
+// =============================================
+// TRACKER
+// =============================================
+function getWeekKey(date) {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - d.getDay() + 1); // Monday
+  return d.toISOString().slice(0, 10);
+}
+
+function getWeekDays(weekKey) {
+  const start = new Date(weekKey);
+  return Array.from({ length: 5 }, (_, i) => {
+    const d = new Date(start);
+    d.setDate(start.getDate() + i);
+    return d;
+  });
+}
+
+function initTracker() {
+  const days = getWeekDays(currentWeek);
+  const wrap = document.getElementById('tracker-inputs');
+  const dayNames = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'];
+  const weekData = trackerData[currentWeek] || {};
+  wrap.innerHTML = '';
+  days.forEach((d, i) => {
+    const key = d.toISOString().slice(0, 10);
+    const div = document.createElement('div');
+    div.className = 'tracker-day-input';
+    div.innerHTML = `
+      <div class="tracker-day-label">${dayNames[i]}<br><span style="font-weight:400;text-transform:none;letter-spacing:0">${d.getDate()}/${d.getMonth()+1}</span></div>
+      <div style="margin-bottom:6px">
+        <label class="input-label" style="font-size:10px">Setups ID</label>
+        <input type="number" min="0" max="20" id="tr-id-${i}" value="${weekData[key]?.identified||''}" placeholder="0">
+      </div>
+      <div>
+        <label class="input-label" style="font-size:10px">Operados</label>
+        <input type="number" min="0" max="20" id="tr-op-${i}" value="${weekData[key]?.operated||''}" placeholder="0">
+      </div>`;
+    wrap.appendChild(div);
+  });
+  const start = days[0];
+  const end = days[4];
+  document.getElementById('week-label').textContent = `${start.getDate()}/${start.getMonth()+1} – ${end.getDate()}/${end.getMonth()+1}/${end.getFullYear()}`;
+  renderTrackerChart(days, weekData);
+}
+
+function saveTracker() {
+  const days = getWeekDays(currentWeek);
+  const weekData = {};
+  days.forEach((d, i) => {
+    const key = d.toISOString().slice(0, 10);
+    weekData[key] = {
+      identified: parseInt(document.getElementById('tr-id-'+i)?.value) || 0,
+      operated: parseInt(document.getElementById('tr-op-'+i)?.value) || 0
+    };
+  });
+  trackerData[currentWeek] = weekData;
+  saveAllToLS();
+  if (db && currentUser) syncToFirestore();
+  renderTrackerChart(days, weekData);
+}
+
+function renderTracker() {
+  if (document.getElementById('page-tracker').classList.contains('active')) initTracker();
+}
+
+function prevWeek() {
+  const d = new Date(currentWeek);
+  d.setDate(d.getDate() - 7);
+  currentWeek = getWeekKey(d);
+  initTracker();
+}
+
+function nextWeek() {
+  const d = new Date(currentWeek);
+  d.setDate(d.getDate() + 7);
+  currentWeek = getWeekKey(d);
+  initTracker();
+}
+
+function renderTrackerChart(days, weekData) {
+  const canvas = document.getElementById('tracker-chart');
+  if (!canvas) return;
+  const labels = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie'];
+  const identified = [], operated = [];
+  days.forEach(d => {
+    const key = d.toISOString().slice(0, 10);
+    identified.push(weekData[key]?.identified || 0);
+    operated.push(weekData[key]?.operated || 0);
+  });
+  if (trackerChart) trackerChart.destroy();
+  trackerChart = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Setups Identificados', data: identified, backgroundColor: 'rgba(212,160,23,0.5)', borderColor: '#d4a017', borderWidth: 1 },
+        { label: 'Operados', data: operated, backgroundColor: 'rgba(34,197,94,0.4)', borderColor: '#22c55e', borderWidth: 1 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#9090b0', font: { size: 11 }, padding: 12 } },
+        tooltip: { titleColor: '#e8e8f0', bodyColor: '#9090b0', backgroundColor: '#10101e' }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#9090b0' } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#9090b0', stepSize: 1 }, min: 0 }
+      }
+    }
+  });
+}
+
+// =============================================
+// SETTINGS
+// =============================================
+function populateSettings() {
+  // Timezones
+  const tz = document.getElementById('s-timezone');
+  if (tz && !tz.children.length) {
+    const zones = [
+      'America/New_York','America/Chicago','America/Denver','America/Los_Angeles',
+      'America/Bogota','America/Lima','America/Buenos_Aires','America/Sao_Paulo',
+      'America/Mexico_City','Europe/London','Europe/Madrid','Europe/Paris',
+      'Europe/Berlin','Asia/Tokyo','Asia/Singapore','Australia/Sydney'
+    ];
+    zones.forEach(z => {
+      const opt = document.createElement('option');
+      opt.value = z; opt.textContent = z.replace('_', ' ');
+      tz.appendChild(opt);
+    });
+  }
+  document.getElementById('s-trader-name').value = CONFIG.traderName || '';
+  document.getElementById('s-strategy-name').value = CONFIG.strategyName || '';
+  if (tz) tz.value = CONFIG.timezone || 'America/New_York';
+  document.getElementById('s-currency').value = CONFIG.currency || 'USD';
+  document.getElementById('s-capital').value = CONFIG.capital || '';
+  document.getElementById('s-london-start').value = CONFIG.londonStart || '01:00';
+  document.getElementById('s-london-end').value = CONFIG.londonEnd || '05:00';
+  document.getElementById('s-ny-start').value = CONFIG.nyStart || '07:00';
+  document.getElementById('s-ny-end').value = CONFIG.nyEnd || '12:00';
+  document.getElementById('s-risk-pct').value = CONFIG.riskPct || 1;
+  document.getElementById('s-min-rr').value = CONFIG.minRR || 2;
+  setToggle('toggle-notif', CONFIG.notifEnabled);
+  setToggle('toggle-notif-london', CONFIG.notifLondon);
+  setToggle('toggle-notif-ny', CONFIG.notifNY);
+
+  // Firebase fields
+  document.getElementById('fb-apikey').value = lsRaw('fb_apikey') || '';
+  document.getElementById('fb-authdomain').value = lsRaw('fb_authdomain') || '';
+  document.getElementById('fb-projectid').value = lsRaw('fb_projectid') || '';
+  document.getElementById('fb-bucket').value = lsRaw('fb_bucket') || '';
+  document.getElementById('fb-senderid').value = lsRaw('fb_senderid') || '';
+  document.getElementById('fb-appid').value = lsRaw('fb_appid') || '';
+
+  renderChecklistEditor();
+}
+
+function renderChecklistEditor() {
+  const container = document.getElementById('checklist-editor');
+  container.innerHTML = '';
+  (CONFIG.checklistItems || []).forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'checklist-item-edit';
+    div.innerHTML = `
+      <span class="drag-handle">☰</span>
+      <input type="text" value="${item.replace(/"/g,'&quot;')}" id="cli-${i}" oninput="updateChecklistItem(${i}, this.value)">
+      <button class="btn btn-danger btn-sm" onclick="removeChecklistItem(${i})">✕</button>`;
+    container.appendChild(div);
+  });
+}
+
+function updateChecklistItem(i, val) {
+  CONFIG.checklistItems[i] = val;
+}
+
+function addChecklistItem() {
+  CONFIG.checklistItems = CONFIG.checklistItems || [];
+  CONFIG.checklistItems.push('Nuevo ítem');
+  renderChecklistEditor();
+}
+
+function removeChecklistItem(i) {
+  CONFIG.checklistItems.splice(i, 1);
+  renderChecklistEditor();
+}
+
+function saveSettings() {
+  CONFIG.traderName = document.getElementById('s-trader-name').value.trim() || 'Trader';
+  CONFIG.strategyName = document.getElementById('s-strategy-name').value.trim() || DEFAULT_CONFIG.strategyName;
+  CONFIG.timezone = document.getElementById('s-timezone').value;
+  CONFIG.currency = document.getElementById('s-currency').value;
+  CONFIG.capital = parseFloat(document.getElementById('s-capital').value) || 10000;
+  CONFIG.londonStart = document.getElementById('s-london-start').value;
+  CONFIG.londonEnd = document.getElementById('s-london-end').value;
+  CONFIG.nyStart = document.getElementById('s-ny-start').value;
+  CONFIG.nyEnd = document.getElementById('s-ny-end').value;
+  CONFIG.riskPct = parseFloat(document.getElementById('s-risk-pct').value) || 1;
+  CONFIG.minRR = parseFloat(document.getElementById('s-min-rr').value) || 2;
+  saveAllToLS();
+  applyConfig();
+  if (db && currentUser) syncToFirestore();
+  document.getElementById('calc-capital').value = CONFIG.capital;
+  document.getElementById('calc-risk').value = CONFIG.riskPct;
+  renderReference();
+  const saved = document.getElementById('settings-saved');
+  saved.style.display = 'inline';
+  setTimeout(() => saved.style.display = 'none', 2500);
+}
+
+function applyConfig() {
+  document.getElementById('header-title').textContent = CONFIG.traderName || 'Trader';
+  document.getElementById('header-subtitle').textContent = CONFIG.strategyName || 'Dashboard Institucional';
+  document.getElementById('logo-mark').textContent = (CONFIG.traderName || 'IB').slice(0, 2).toUpperCase();
+  document.getElementById('dash-title').textContent = 'Dashboard — ' + (CONFIG.strategyName || '');
+  renderChecklist();
+  renderReference();
+  if (document.getElementById('page-tracker').classList.contains('active')) initTracker();
+  setupNotifications();
+}
+
+// =============================================
+// TOGGLES
+// =============================================
+function setToggle(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('on', !!val);
+}
+
+function toggleNotif() {
+  CONFIG.notifEnabled = !CONFIG.notifEnabled;
+  setToggle('toggle-notif', CONFIG.notifEnabled);
+  if (CONFIG.notifEnabled && 'Notification' in window) {
+    Notification.requestPermission();
+  }
+}
+
+function toggleNotifLondon() {
+  CONFIG.notifLondon = !CONFIG.notifLondon;
+  setToggle('toggle-notif-london', CONFIG.notifLondon);
+}
+
+function toggleNotifNY() {
+  CONFIG.notifNY = !CONFIG.notifNY;
+  setToggle('toggle-notif-ny', CONFIG.notifNY);
+}
+
+let notifSentToday = {};
+function checkNotifications(nyTime) {
+  if (!CONFIG.notifEnabled) return;
+  const dateKey = nyTime.toISOString().slice(0, 10);
+  const hm = nyTime.getHours() * 60 + nyTime.getMinutes();
+
+  const londonAlert = timeToMins(CONFIG.londonStart) - 30;
+  const nyAlert = timeToMins(CONFIG.nyStart) - 15;
+
+  if (CONFIG.notifLondon && hm === londonAlert && !notifSentToday['london_' + dateKey]) {
+    sendNotif('📡 Londres abre en 30 minutos', 'Prepárate para la sesión de Londres. Revisa Forex Factory.');
+    notifSentToday['london_' + dateKey] = true;
+  }
+  if (CONFIG.notifNY && hm === nyAlert && !notifSentToday['ny_' + dateKey]) {
+    sendNotif('🗽 Nueva York abre en 15 minutos', 'Ventana del Eco de Londres. Revisa el OB del día.');
+    notifSentToday['ny_' + dateKey] = true;
+  }
+}
+
+function sendNotif(title, body) {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification(title, { body, icon: '' });
+  }
+}
+
+function setupNotifications() {
+  if (CONFIG.notifEnabled && 'Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+// =============================================
+// ONLINE/OFFLINE
+// =============================================
+window.addEventListener('online', () => {
+  isOnline = true;
+  document.getElementById('offline-banner').style.display = 'none';
+  if (db && currentUser) syncToFirestore();
+});
+window.addEventListener('offline', () => {
+  isOnline = false;
+  document.getElementById('offline-banner').style.display = 'flex';
+  setSyncBadge('offline', 'Offline');
+});
+
+// =============================================
+// INIT
+// =============================================
+function init() {
+  loadFromLS();
+  applyConfig();
+
+  // Set today date in journal
+  document.getElementById('j-date').value = new Date().toISOString().slice(0, 10);
+
+  // Pre-fill calculator
+  document.getElementById('calc-capital').value = CONFIG.capital || 10000;
+  document.getElementById('calc-risk').value = CONFIG.riskPct || 1;
+
+  // OB price
+  document.getElementById('ob-price').value = obPrice || '';
+
+  // Reference
+  renderReference();
+
+  // Tracker
+  currentWeek = getWeekKey(new Date());
+
+  // Auto-connect Firebase if config exists
+  const fbCfg = getFBConfig();
+  if (fbCfg.apiKey) {
+    loadFirebaseSDK(() => initFirebase(fbCfg));
+  }
+
+  // Clock
+  updateClocks();
+  setInterval(updateClocks, 1000);
+
+  // Dashboard stats
+  updateDashboardStats();
+  renderJournal();
+
+  // Offline banner
+  if (!navigator.onLine) {
+    document.getElementById('offline-banner').style.display = 'flex';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
